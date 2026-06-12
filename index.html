@@ -23,26 +23,20 @@
       html,
       body {
         margin: 0;
-        background: #f7f7fb;
+        background: #141417;
       }
-      :root[data-theme="dark"],
-      :root[data-theme="dark"] body {
-        background: #141416;
+      :root[data-theme="light"],
+      :root[data-theme="light"] body {
+        background: #f7f7fb;
       }
     </style>
     <script>
-      // Apply the saved (or OS-preferred) theme before first paint so the page
-      // never flashes the wrong background, and the root canvas stays themed.
+      // Apply the saved theme before first paint so the page never flashes the
+      // wrong background. Dark is the default; light is opt-in.
       (function () {
         try {
           var t = localStorage.getItem("ai103-theme");
-          if (t !== "dark" && t !== "light") {
-            t =
-              window.matchMedia &&
-              window.matchMedia("(prefers-color-scheme: dark)").matches
-                ? "dark"
-                : "light";
-          }
+          if (t !== "dark" && t !== "light") t = "dark";
           document.documentElement.setAttribute("data-theme", t);
         } catch (e) {
           /* ignore */

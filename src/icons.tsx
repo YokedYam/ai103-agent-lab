@@ -220,8 +220,36 @@ export const ArchitectIcon = svg(
   </>
 );
 
+export const StoreIcon = svg(
+  <>
+    <path d="M4 9 5.2 4.6A1 1 0 0 1 6.2 4h11.6a1 1 0 0 1 1 .6L20 9" />
+    <path d="M4 9h16v2.5a2.5 2.5 0 0 1-5 0A2.5 2.5 0 0 1 12 11a2.5 2.5 0 0 1-2.5.5A2.5 2.5 0 0 1 4 11.5z" fill="none" />
+    <path d="M5 13v7h14v-7" />
+    <path d="M9 20v-4h6v4" />
+  </>
+);
+
+export const BotIcon = svg(
+  <>
+    <rect x="5" y="8" width="14" height="10" rx="3" />
+    <path d="M12 8V5" />
+    <circle cx="12" cy="4" r="1" fill="currentColor" stroke="none" />
+    <circle cx="9.5" cy="13" r="1" fill="currentColor" stroke="none" />
+    <circle cx="14.5" cy="13" r="1" fill="currentColor" stroke="none" />
+  </>
+);
+
+export const SendIcon = svg(
+  <path d="M4 11.5 19.5 4.5 14 20l-2.5-6.5z" />
+);
+
+export const PlayIcon = svg(
+  <path d="M8 5.5v13l10-6.5z" fill="currentColor" stroke="none" />
+);
+
 export const SECTION_ICONS: Record<string, ComponentType<IconProps>> = {
   home: HomeIcon,
+  store: StoreIcon,
   architect: ArchitectIcon,
   demos: DemoIcon,
   quiz: QuizIcon,

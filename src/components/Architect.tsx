@@ -26,7 +26,7 @@ import {
   CopyIcon,
   UndoIcon,
   RedoIcon,
-  LayersIcon,
+  PlayIcon,
   ExternalIcon,
   CloseIcon,
 } from '../icons';
@@ -136,11 +136,17 @@ export function Architect({
   onOpenSettings,
   search: searchProp,
   onSearch,
+  tplRequest,
+  ideaRequest,
 }: {
   onSolved: (id: string) => void;
   onOpenSettings: () => void;
   search?: string;
   onSearch?: (value: string) => void;
+  /** Load a predefined agent template (with walkthrough); n makes repeats fire. */
+  tplRequest?: { id: string; n: number } | null;
+  /** Turn a typed agent description into an AI scenario; n makes repeats fire. */
+  ideaRequest?: { text: string; n: number } | null;
 }) {
   const [nodes, setNodes] = useState<PlacedNode[]>([]);
   const [conns, setConns] = useState<Connection[]>([]);
@@ -700,6 +706,17 @@ export function Architect({
     [pushHist, snapNow, fitTo],
   );
 
+  // Predefined agents: the sidebar, Home templates, and Agent Store hand in a
+  // template id; load it with its guided walkthrough so the callouts teach how
+  // that agent is built. The counter retriggers on repeat clicks.
+  const tplReqSeen = useRef(0);
+  useEffect(() => {
+    if (!tplRequest || tplRequest.n === tplReqSeen.current) return;
+    tplReqSeen.current = tplRequest.n;
+    const tpl = TEMPLATES.find((t) => t.id === tplRequest.id);
+    if (tpl) loadTemplate(tpl);
+  }, [tplRequest, loadTemplate]);
+
   // Deep link: ?template=<id> preloads a reference diagram without the
   // walkthrough card. The portfolio's Architecture blade uses this so its live
   // preview lands on a built canvas instead of an empty one.
@@ -798,19 +815,32 @@ export function Architect({
     if (r.complete) onSolved(scenario.id);
   };
 
-  const generateScenario = useCallback(async () => {
-    setAiScenarioLoading(true);
-    setAiScenarioError('');
-    const res = await requestScenario(allScenarios.map((s) => s.title));
-    setAiScenarioLoading(false);
-    if (!res.ok) {
-      setAiScenarioError(res.message);
-      return;
-    }
-    setAiScenarios((list) => [...list, res.value]);
-    setScenario(res.value);
-    setResult(null);
-  }, [allScenarios]);
+  const generateScenario = useCallback(
+    async (idea?: string) => {
+      setAiScenarioLoading(true);
+      setAiScenarioError('');
+      const res = await requestScenario(allScenarios.map((s) => s.title), idea);
+      setAiScenarioLoading(false);
+      if (!res.ok) {
+        setAiScenarioError(res.message);
+        return;
+      }
+      setAiScenarios((list) => [...list, res.value]);
+      setScenario(res.value);
+      setResult(null);
+    },
+    [allScenarios],
+  );
+
+  // "Describe the agent you want to create" from the Home hero: have the AI
+  // write a scenario around the idea and open the Evaluate panel on it.
+  const ideaReqSeen = useRef(0);
+  useEffect(() => {
+    if (!ideaRequest || ideaRequest.n === ideaReqSeen.current) return;
+    ideaReqSeen.current = ideaRequest.n;
+    setScenarioOpen(true);
+    void generateScenario(ideaRequest.text);
+  }, [ideaRequest, generateScenario]);
 
   // ---- explain / review my architecture (AI) ----
   // Server first (the site's own Azure OpenAI, same pattern as the portfolio
@@ -923,7 +953,49 @@ export function Architect({
     'arch' + (paletteOpen ? '' : ' no-palette') + (scenarioOpen ? '' : ' no-scenario');
 
   return (
-    <div className={archClass} style={{ gridTemplateColumns: gridCols }}>
+    <div className="arch-shell">
+      {/* ---- Foundry-style header: project crumb + workflow tabs ---- */}
+      <div className="arch-tabs">
+        <div className="arch-proj">
+          <span className="arch-proj-mark" aria-hidden="true">
+            <SparkleIcon size={13} />
+          </span>
+          <strong>Agent Builder</strong>
+          <em>ai103-lab / my-agent</em>
+        </div>
+        <nav className="arch-tabnav" aria-label="Builder views">
+          <button className="arch-tab on">Build</button>
+          <button className="arch-tab" onClick={() => setTplOpen(true)}>
+            Templates
+          </button>
+          <button
+            className={scenarioOpen ? 'arch-tab on' : 'arch-tab'}
+            onClick={() => setScenarioOpen((v) => !v)}
+            title="Show or hide the challenge panel"
+          >
+            Evaluate
+          </button>
+        </nav>
+        <div className="arch-tabs-right">
+          <button
+            className="f-pill ghost"
+            onClick={explain}
+            title="Use AI to explain and review your architecture"
+          >
+            <SparkleIcon size={14} /> Explain
+          </button>
+          <button
+            className="f-pill primary"
+            onClick={check}
+            disabled={!scenario}
+            title={scenario ? 'Grade your build against the scenario' : 'Pick a challenge first (Evaluate panel)'}
+          >
+            Run check
+          </button>
+        </div>
+      </div>
+
+      <div className={archClass} style={{ gridTemplateColumns: gridCols }}>
       {/* ---------------- Palette ---------------- */}
       {paletteOpen && (
         <aside className="arch-palette">
@@ -982,6 +1054,19 @@ export function Architect({
       {/* ---------------- Canvas ---------------- */}
       <div className="arch-canvas-col">
         <div className="arch-toolbar">
+          <div className="tb-group">
+            <button
+              className={paletteOpen ? 'tb-btn tb-newnode on' : 'tb-btn tb-newnode'}
+              onClick={() => setPaletteOpen((v) => !v)}
+              title={paletteOpen ? 'Hide the node palette' : 'Open the node palette'}
+            >
+              <PlusIcon size={15} />
+              <span>New node</span>
+            </button>
+          </div>
+
+          <div className="tb-sep" />
+
           <div className="tb-group">
             <button
               className={tool === 'select' ? 'tb-btn on' : 'tb-btn'}
@@ -1070,24 +1155,6 @@ export function Architect({
 
           <button className="tb-icon danger" onClick={clearCanvas} title="Clear the canvas">
             <TrashIcon size={15} />
-          </button>
-
-          <div className="tb-sep" />
-
-          <button
-            className="tb-btn"
-            onClick={() => setTplOpen(true)}
-            title="Load a reference architecture with a guided walkthrough"
-          >
-            <LayersIcon size={15} /> Templates
-          </button>
-
-          <button
-            className="tb-btn tb-explain"
-            onClick={explain}
-            title="Use AI to explain and review your architecture"
-          >
-            <SparkleIcon size={15} /> Explain
           </button>
 
           <div className="tb-spacer" />
@@ -1280,10 +1347,18 @@ export function Architect({
 
             {nodes.length === 0 && (
               <text x="50%" y="50%" className="arch-empty" textAnchor="middle">
-                Drag a component here to start building
+                Drag a node here to start building
               </text>
             )}
           </svg>
+
+          {/* Foundry-style floating run pill, like "Run workflow" on the
+              workflow canvas. Grades the build against the active challenge. */}
+          {scenario && !walk && (
+            <button className="arch-run" onClick={check} title="Grade your build against the scenario">
+              <PlayIcon size={14} /> Run check
+            </button>
+          )}
 
           {/* template walkthrough card */}
           {walk && walkStep && (
@@ -1449,7 +1524,7 @@ export function Architect({
 
           <button
             className="btn ghost as-generate"
-            onClick={generateScenario}
+            onClick={() => generateScenario()}
             disabled={aiScenarioLoading}
             title="Have AI write a brand-new exam-style agent scenario"
           >
@@ -1535,6 +1610,7 @@ export function Architect({
           )}
         </aside>
       )}
+      </div>
 
       {tplOpen && (
         <Modal title="Reference templates" onClose={() => setTplOpen(false)} wide>

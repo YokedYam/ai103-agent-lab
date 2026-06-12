@@ -1,7 +1,7 @@
 {
   "name": "ai103-lab",
   "private": true,
-  "version": "0.2.5",
+  "version": "0.3.0",
   "type": "module",
   "description": "AI-103 Agent Lab — an interactive study app for the Azure Solutions Architect (AZ-305) exam: demos, quizzes, case studies, PBQs, and flashcards.",
   "scripts": {

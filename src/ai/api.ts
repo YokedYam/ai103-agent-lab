@@ -113,8 +113,15 @@ function sanitizeScenario(raw: unknown): ArchScenario | null {
   };
 }
 
-export async function requestScenario(existingTitles: string[]): Promise<AiResult<ArchScenario>> {
-  const res = await post({ action: 'scenario', existingTitles: existingTitles.slice(0, 30) });
+export async function requestScenario(
+  existingTitles: string[],
+  idea?: string,
+): Promise<AiResult<ArchScenario>> {
+  const res = await post({
+    action: 'scenario',
+    existingTitles: existingTitles.slice(0, 30),
+    ...(idea?.trim() ? { idea: idea.trim().slice(0, 400) } : {}),
+  });
   if (!res.ok) {
     if (res.status === 404 || res.status === 503 || res.status === 0) {
       return {

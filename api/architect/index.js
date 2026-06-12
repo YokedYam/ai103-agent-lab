@@ -234,7 +234,12 @@ module.exports = async function (context, req) {
       const existing = Array.isArray(req.body?.existingTitles)
         ? req.body.existingTitles.filter((t) => typeof t === "string").slice(0, 30)
         : [];
-      const prompt = `Write one new scenario. Existing scenario titles to not duplicate:\n${existing.map((t) => `- ${t}`).join("\n") || "(none)"}`;
+      const idea = typeof req.body?.idea === "string" ? req.body.idea.trim().slice(0, 400) : "";
+      const prompt =
+        `Write one new scenario. Existing scenario titles to not duplicate:\n${existing.map((t) => `- ${t}`).join("\n") || "(none)"}` +
+        (idea
+          ? `\n\nThe student described the agent they want to practice building: "${idea}". Build the scenario around that idea while keeping every rule above (no service names in the brief, constraints force the choices).`
+          : "");
       // One retry if the first reply isn't parseable JSON.
       let scenario = null;
       for (let attempt = 0; attempt < 2 && !scenario; attempt++) {

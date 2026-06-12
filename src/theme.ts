@@ -12,10 +12,9 @@ export function loadTheme(): Theme {
   } catch {
     /* ignore */
   }
-  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
-    return 'dark';
-  }
-  return 'light';
+  // Dark is the default: the Copilot shell and the Foundry builder are both
+  // dark-first surfaces. Light stays available from the sidebar toggle.
+  return 'dark';
 }
 
 export function saveTheme(t: Theme): void {

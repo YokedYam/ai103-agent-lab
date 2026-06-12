@@ -8,8 +8,10 @@ import {
   SunIcon,
   MoonIcon,
   GearIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
+  SearchIcon,
+  BotIcon,
+  ArchitectIcon,
+  BriefcaseIcon,
 } from './icons';
 import { DEMOS } from './demos';
 import { QUIZ } from './quizData';
@@ -17,6 +19,7 @@ import { CASE_STUDIES } from './caseStudyData';
 import { PBQS } from './pbqData';
 import { FLASHCARDS } from './flashcardData';
 import { Home } from './components/Home';
+import { Store } from './components/Store';
 import { Demos } from './components/Demos';
 import { QuizMode } from './components/QuizMode';
 import { CaseStudies } from './components/CaseStudies';
@@ -29,6 +32,7 @@ import { GuidedTour } from './components/GuidedTour';
 import { SearchBar } from './components/SearchBar';
 import type { SearchResult } from './search';
 import { SCENARIOS } from './architect/scenarios';
+import { TEMPLATES } from './architect/templates';
 import { applyTheme, loadTheme, saveTheme } from './theme';
 import type { Theme } from './theme';
 
@@ -42,26 +46,18 @@ function loadNavOpen(): boolean {
   }
 }
 
-const COUNTS: Record<Section, number | null> = {
-  home: null,
+const COUNTS: Partial<Record<Section, number>> = {
   architect: SCENARIOS.length,
   demos: DEMOS.length,
   quiz: QUIZ.length,
   cases: CASE_STUDIES.length,
   pbqs: PBQS.length,
   flashcards: FLASHCARDS.length,
-  portfolio: null,
 };
 
-const HEAD: Record<Section, { title: string; lead: string }> = {
-  home: {
-    title: 'AI-103 Agent Lab',
-    lead: 'An interactive study lab for the Azure AI Apps and Agents Developer Associate (AI-103) exam. Pick a mode to start drilling.',
-  },
-  architect: {
-    title: 'Agent Builder',
-    lead: 'Assemble an AI agent the way Copilot Studio does: pick models, wire in knowledge, tools, and guardrails, then check whether your build solves the scenario.',
-  },
+// Page headers for the drill modes. Home, the Agent Store, and the Agent
+// Builder draw their own chrome, so they're absent here on purpose.
+const HEAD: Partial<Record<Section, { title: string; lead: string }>> = {
   demos: {
     title: 'Demos',
     lead: 'Interactive walkthroughs of the patterns the exam tests, starting with the retrieval-augmented generation pipeline.',
@@ -72,7 +68,7 @@ const HEAD: Record<Section, { title: string; lead: string }> = {
   },
   cases: {
     title: 'Case Studies',
-    lead: "Mini case studies with chained questions over a shared scenario. The real AI-103 includes at least one case study.",
+    lead: 'Mini case studies with chained questions over a shared scenario. The real AI-103 includes at least one case study.',
   },
   pbqs: {
     title: 'Performance-Based Questions',
@@ -88,12 +84,15 @@ const HEAD: Record<Section, { title: string; lead: string }> = {
   },
 };
 
-// Deep-link support: #architect opens the Architect, #quiz the quiz, and so
-// on, so a mode can be shared or bookmarked directly.
+// Deep-link support: #architect opens the Agent Builder, #quiz the quiz, and
+// so on, so a mode can be shared or bookmarked directly.
 function sectionFromHash(): Section {
   const h = window.location.hash.replace('#', '');
   return SECTIONS.some((s) => s.id === h) ? (h as Section) : 'home';
 }
+
+// The drill modes shown in the sidebar's own group.
+const DRILLS: Section[] = ['demos', 'quiz', 'cases', 'pbqs', 'flashcards'];
 
 export default function App() {
   const [section, setSectionState] = useState<Section>(sectionFromHash);
@@ -108,13 +107,37 @@ export default function App() {
   const [navOpen, setNavOpen] = useState<boolean>(loadNavOpen);
   const [theme, setTheme] = useState<Theme>(loadTheme);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [archSearch, setArchSearch] = useState('');
+  // Requests handed to the Agent Builder: load a predefined agent's template
+  // (with its walkthrough), or turn a typed description into an AI scenario.
+  // The counter makes repeat clicks on the same agent fire again.
+  const [tplRequest, setTplRequest] = useState<{ id: string; n: number } | null>(null);
+  const [ideaRequest, setIdeaRequest] = useState<{ text: string; n: number } | null>(null);
   const [progress, update, reset] = useProgress();
+
+  function openAgent(templateId: string) {
+    setTplRequest((r) => ({ id: templateId, n: (r?.n ?? 0) + 1 }));
+    setSection('architect');
+  }
+
+  function describeAgent(text: string) {
+    setIdeaRequest((r) => ({ text, n: (r?.n ?? 0) + 1 }));
+    setSection('architect');
+  }
 
   function handleSearchSelect(r: SearchResult) {
     setArchSearch(r.section === 'architect' && r.serviceName ? r.serviceName : '');
     setSection(r.section);
+    setSearchOpen(false);
   }
+
+  // Back/forward and manual hash edits navigate too, not just first load.
+  useEffect(() => {
+    const onHash = () => setSectionState(sectionFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   useEffect(() => {
     applyTheme(theme);
@@ -129,112 +152,197 @@ export default function App() {
     }
   }, [navOpen]);
 
+  // Cmd/Ctrl+K opens the search overlay from anywhere, Copilot style.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      }
+      if (e.key === 'Escape') setSearchOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const head = HEAD[section];
+  const isCanvas = section === 'architect';
 
   return (
     <div className="app">
       <GuidedTour />
-      <header className="topbar">
-        <div className="brand">
+
+      {/* ---- Copilot-style rail ---- */}
+      <aside className={navOpen ? 'rail' : 'rail collapsed'}>
+        <div className="rail-top">
           <button
-            className="nav-toggle"
+            className="rail-burger"
             onClick={() => setNavOpen((v) => !v)}
             title={navOpen ? 'Collapse the menu' : 'Expand the menu'}
             aria-label="Toggle navigation"
           >
             <MenuIcon size={18} />
           </button>
-          <svg className="brand-logo" viewBox="0 0 96 96" aria-hidden="true">
+          <svg className="rail-logo" viewBox="0 0 96 96" aria-hidden="true">
             <defs>
               <linearGradient id="cs-spark" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#7B83EB" />
-                <stop offset="1" stopColor="#4C52B8" />
+                <stop offset="0" stopColor="#9b8cff" />
+                <stop offset="1" stopColor="#5b5fc7" />
               </linearGradient>
             </defs>
-            <path d="M48 8c4 22 10 28 32 32-22 4-28 10-32 32-4-22-10-28-32-32 22-4 28-10 32-32z" fill="url(#cs-spark)" />
-            <path d="M78 56c1.8 9 4.2 11.4 13 13-8.8 1.6-11.2 4-13 13-1.8-9-4.2-11.4-13-13 8.8-1.6 11.2-4 13-13z" fill="#62D5C4" />
+            <path
+              d="M48 8c4 22 10 28 32 32-22 4-28 10-32 32-4-22-10-28-32-32 22-4 28-10 32-32z"
+              fill="url(#cs-spark)"
+            />
+            <path
+              d="M78 56c1.8 9 4.2 11.4 13 13-8.8 1.6-11.2 4-13 13-1.8-9-4.2-11.4-13-13 8.8-1.6 11.2-4 13-13z"
+              fill="#62D5C4"
+            />
           </svg>
-          <span className="brand-title">
-            AI-103 <span className="light">Agent Lab</span>
-          </span>
+          <span className="rail-title">AI-103 Lab</span>
         </div>
-        <SearchBar onSelect={handleSearchSelect} />
-        <div className="topbar-right">
-          <button
-            className="iconbtn"
-            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            aria-label="Toggle dark mode"
-          >
-            {theme === 'dark' ? <SunIcon size={18} /> : <MoonIcon size={18} />}
-          </button>
-          <button
-            className="iconbtn"
-            onClick={() => setSettingsOpen(true)}
-            title="Azure OpenAI settings"
-            aria-label="Open settings"
-          >
-            <GearIcon size={18} />
-          </button>
-        </div>
-      </header>
 
-      <div className="shell">
-        <aside className={navOpen ? 'sidebar' : 'sidebar collapsed'}>
-          <div className="sidebar-section">Study modes</div>
-          {SECTIONS.map((s) => {
-            const Icon = SECTION_ICONS[s.id];
-            const count = COUNTS[s.id];
-            return (
-              <button
-                key={s.id}
-                className={section === s.id ? 'navitem active' : 'navitem'}
-                onClick={() => setSection(s.id)}
-                title={s.label}
-              >
-                {Icon && <Icon size={18} />}
-                <span>{s.label}</span>
-                {count !== null && <span className="count">{count}</span>}
-              </button>
-            );
-          })}
+        <button
+          className="rail-item rail-search"
+          onClick={() => setSearchOpen(true)}
+          title="Search everything (Ctrl+K)"
+        >
+          <SearchIcon size={17} />
+          <span>Search</span>
+          <kbd>⌘K</kbd>
+        </button>
+
+        {(['home', 'store'] as Section[]).map((id) => {
+          const meta = SECTIONS.find((s) => s.id === id)!;
+          const Icon = SECTION_ICONS[id];
+          return (
+            <button
+              key={id}
+              className={section === id ? 'rail-item active' : 'rail-item'}
+              onClick={() => setSection(id)}
+              title={meta.label}
+            >
+              {Icon && <Icon size={17} />}
+              <span>{meta.label}</span>
+            </button>
+          );
+        })}
+
+        <div className="rail-group">Agents</div>
+        <button
+          className={section === 'architect' ? 'rail-item active' : 'rail-item'}
+          onClick={() => setSection('architect')}
+          title="Agent Builder"
+        >
+          <ArchitectIcon size={17} />
+          <span>New agent</span>
+          <span className="rail-count">{SCENARIOS.length}</span>
+        </button>
+        {TEMPLATES.map((t) => (
           <button
-            className="sidebar-collapse"
-            onClick={() => setNavOpen((v) => !v)}
-            title={navOpen ? 'Collapse the menu' : 'Expand the menu'}
-            aria-label="Toggle navigation"
+            key={t.id}
+            className="rail-item rail-agent"
+            onClick={() => openAgent(t.id)}
+            title={`${t.title}. Opens the builder with a guided walkthrough.`}
           >
-            {navOpen ? <ChevronLeftIcon size={16} /> : <ChevronRightIcon size={16} />}
-            <span>Collapse</span>
+            <BotIcon size={17} />
+            <span>{t.title}</span>
           </button>
-          <div className="sidebar-foot">
-            Content weighted by the real AI-103 blueprint. Progress is saved in your browser.
+        ))}
+
+        <div className="rail-group">Drills</div>
+        {DRILLS.map((id) => {
+          const meta = SECTIONS.find((s) => s.id === id)!;
+          const Icon = SECTION_ICONS[id];
+          const count = COUNTS[id];
+          return (
+            <button
+              key={id}
+              className={section === id ? 'rail-item active' : 'rail-item'}
+              onClick={() => setSection(id)}
+              title={meta.label}
+            >
+              {Icon && <Icon size={17} />}
+              <span>{meta.label}</span>
+              {count !== undefined && <span className="rail-count">{count}</span>}
+            </button>
+          );
+        })}
+
+        <div className="rail-group">More</div>
+        <button
+          className={section === 'portfolio' ? 'rail-item active' : 'rail-item'}
+          onClick={() => setSection('portfolio')}
+          title="Portfolio"
+        >
+          <BriefcaseIcon size={17} />
+          <span>Portfolio</span>
+        </button>
+
+        <div className="rail-foot">
+          <div className="rail-profile">
+            <span className="rail-avatar" aria-hidden="true">
+              AI
+            </span>
+            <span className="rail-profile-text">
+              <strong>AI-103 Agent Lab</strong>
+              <em>Copilot drill (beta)</em>
+            </span>
           </div>
-        </aside>
+          <div className="rail-foot-actions">
+            <button
+              className="rail-iconbtn"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label="Toggle dark mode"
+            >
+              {theme === 'dark' ? <SunIcon size={16} /> : <MoonIcon size={16} />}
+            </button>
+            <button
+              className="rail-iconbtn"
+              onClick={() => setSettingsOpen(true)}
+              title="Azure OpenAI settings"
+              aria-label="Open settings"
+            >
+              <GearIcon size={16} />
+            </button>
+          </div>
+        </div>
+      </aside>
 
-        <main className="content">
-          {/* The Architect gets a full-bleed blade with a one-line header so the
-              canvas owns the screen; every other mode keeps the roomy head. */}
-          <div className={section === 'architect' ? 'blade blade-full' : 'blade'}>
-            <div className="blade-head">
+      {/* ---- Stage ---- */}
+      <main className={isCanvas ? 'main-stage canvas-stage' : 'main-stage'}>
+        {section === 'home' && (
+          <Home
+            progress={progress}
+            onNavigate={setSection}
+            onReset={reset}
+            onOpenAgent={openAgent}
+            onDescribe={describeAgent}
+          />
+        )}
+        {section === 'store' && (
+          <Store progress={progress} onNavigate={setSection} onOpenAgent={openAgent} />
+        )}
+        {section === 'architect' && (
+          <Architect
+            search={archSearch}
+            onSearch={setArchSearch}
+            tplRequest={tplRequest}
+            ideaRequest={ideaRequest}
+            onSolved={(id) =>
+              update({ architectSolved: addUnique(progress.architectSolved, id) })
+            }
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+        )}
+        {head && (
+          <div className="page">
+            <div className="page-head">
               <div className="crumb">AI-103 Agent Lab</div>
               <h1>{head.title}</h1>
               <p className="lead">{head.lead}</p>
             </div>
-
-            {section === 'home' && (
-              <Home progress={progress} onNavigate={setSection} onReset={reset} />
-            )}
-            {section === 'architect' && (
-              <Architect
-                search={archSearch}
-                onSearch={setArchSearch}
-                onSolved={(id) =>
-                  update({ architectSolved: addUnique(progress.architectSolved, id) })
-                }
-                onOpenSettings={() => setSettingsOpen(true)}
-              />
-            )}
             {section === 'demos' && (
               <Demos
                 onVisited={(id) => update({ demosVisited: addUnique(progress.demosVisited, id) })}
@@ -277,8 +385,19 @@ export default function App() {
             )}
             {section === 'portfolio' && <Portfolio />}
           </div>
-        </main>
-      </div>
+        )}
+      </main>
+
+      {searchOpen && (
+        <div className="search-overlay" onClick={() => setSearchOpen(false)}>
+          <div className="search-panel" onClick={(e) => e.stopPropagation()}>
+            <SearchBar onSelect={handleSearchSelect} autoFocus />
+            <p className="search-hint">
+              Search every service, demo, question, and flashcard in the lab. Esc closes.
+            </p>
+          </div>
+        </div>
+      )}
 
       {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
     </div>

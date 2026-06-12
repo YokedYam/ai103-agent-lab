@@ -14,6 +14,10 @@ describe('Architect smoke', () => {
     expect(html).toContain('New link');
     expect(html).toContain('Explain');
     for (const sc of SCENARIOS) expect(html).toContain(sc.title);
-    expect(html).toContain('Drag a component here to start building');
+    expect(html).toContain('Drag a node here to start building');
+    // Foundry chrome: header tabs and the New node pill are present.
+    expect(html).toContain('New node');
+    expect(html).toContain('Evaluate');
+    expect(html).toContain('Run check');
   });
 });

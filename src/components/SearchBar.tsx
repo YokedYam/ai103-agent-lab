@@ -6,7 +6,13 @@ import type { SearchResult } from '../search';
 // The dark-portal top-bar search. Type to filter every service, demo, and
 // question in the lab; pick a result with the mouse or the keyboard and the app
 // jumps straight there.
-export function SearchBar({ onSelect }: { onSelect: (r: SearchResult) => void }) {
+export function SearchBar({
+  onSelect,
+  autoFocus,
+}: {
+  onSelect: (r: SearchResult) => void;
+  autoFocus?: boolean;
+}) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -67,6 +73,7 @@ export function SearchBar({ onSelect }: { onSelect: (r: SearchResult) => void })
       <input
         ref={inputRef}
         type="text"
+        autoFocus={autoFocus}
         className="search-input"
         placeholder="Search services, demos, and questions"
         value={query}
