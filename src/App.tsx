@@ -9,10 +9,10 @@ import {
   MoonIcon,
   GearIcon,
   SearchIcon,
-  BotIcon,
   ArchitectIcon,
   BriefcaseIcon,
 } from './icons';
+import { agentMeta } from './agentMeta';
 import { DEMOS } from './demos';
 import { QUIZ } from './quizData';
 import { CASE_STUDIES } from './caseStudyData';
@@ -60,7 +60,7 @@ const COUNTS: Partial<Record<Section, number>> = {
 const HEAD: Partial<Record<Section, { title: string; lead: string }>> = {
   demos: {
     title: 'Demos',
-    lead: 'Interactive walkthroughs of the patterns the exam tests, starting with the retrieval-augmented generation pipeline.',
+    lead: 'Interactive walkthroughs of the patterns the exam tests: the RAG pipeline, multi-agent orchestration patterns, deep research agents, and computer use.',
   },
   quiz: {
     title: 'Quiz',
@@ -238,17 +238,21 @@ export default function App() {
           <span>New agent</span>
           <span className="rail-count">{SCENARIOS.length}</span>
         </button>
-        {TEMPLATES.map((t) => (
-          <button
-            key={t.id}
-            className="rail-item rail-agent"
-            onClick={() => openAgent(t.id)}
-            title={`${t.title}. Opens the builder with a guided walkthrough.`}
-          >
-            <BotIcon size={17} />
-            <span>{t.title}</span>
-          </button>
-        ))}
+        {TEMPLATES.map((t) => {
+          const meta = agentMeta(t.id);
+          const AgentIcon = meta.icon;
+          return (
+            <button
+              key={t.id}
+              className="rail-item rail-agent"
+              onClick={() => openAgent(t.id)}
+              title={`${t.title}. Opens the builder with a guided walkthrough.`}
+            >
+              <AgentIcon size={17} style={{ color: meta.tint }} />
+              <span>{t.title}</span>
+            </button>
+          );
+        })}
 
         <div className="rail-group">Drills</div>
         {DRILLS.map((id) => {

@@ -16,11 +16,11 @@ import {
   PbqIcon,
   FlashIcon,
   ArchitectIcon,
-  BotIcon,
   PlusIcon,
   SendIcon,
   SparkleIcon,
 } from '../icons';
+import { agentMeta } from '../agentMeta';
 
 interface TileDef {
   section: Section;
@@ -180,18 +180,26 @@ export function Home({
 
       {tab === 'templates' && (
         <div className="hero-cards">
-          {TEMPLATES.map((t) => (
-            <button key={t.id} className="agent-tpl" onClick={() => onOpenAgent(t.id)}>
-              <span className="agent-tpl-icon" aria-hidden="true">
-                <BotIcon size={18} />
-              </span>
-              <span className="agent-tpl-name">{t.title}</span>
-              <span className="agent-tpl-desc">{t.tagline}</span>
-              <span className="agent-tpl-meta">
-                {t.nodes.length} components · {t.steps.length}-step walkthrough
-              </span>
-            </button>
-          ))}
+          {TEMPLATES.map((t) => {
+            const meta = agentMeta(t.id);
+            const AgentIcon = meta.icon;
+            return (
+              <button key={t.id} className="agent-tpl" onClick={() => onOpenAgent(t.id)}>
+                <span
+                  className="agent-tpl-icon"
+                  style={{ background: meta.grad }}
+                  aria-hidden="true"
+                >
+                  <AgentIcon size={18} />
+                </span>
+                <span className="agent-tpl-name">{t.title}</span>
+                <span className="agent-tpl-desc">{t.tagline}</span>
+                <span className="agent-tpl-meta">
+                  {t.nodes.length} components · {t.steps.length}-step walkthrough
+                </span>
+              </button>
+            );
+          })}
           <button className="agent-tpl blank" onClick={() => onNavigate('architect')}>
             <span className="agent-tpl-icon" aria-hidden="true">
               <PlusIcon size={18} />

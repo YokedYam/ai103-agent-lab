@@ -308,4 +308,72 @@ export const SCENARIOS: ArchScenario[] = [
     reference:
       'The production checklist the study guide tests: managed identity, Entra ID roles, private networking, Key Vault for residual secrets, tracing with token analytics, evaluations as a gate, and Prompt Shields on the input path.',
   },
+  {
+    id: 'procurement-workflow',
+    title: 'Approval-gated procurement workflow',
+    domain: 'genai-agents',
+    brief:
+      'A retailer wants to automate supplier research. Each request should flow through specialist agents in a fixed order, then branch: competitive offers move toward a draft contract, weak ones get dismissed with a reason. Nothing irreversible may happen without a person signing off, the requester must be told the outcome either way, and the flow has to loop to the next supplier on the list until it is done.',
+    requirements: [
+      {
+        id: 'entry',
+        label: 'A defined entry point that kicks the flow off',
+        anyOf: ['wf-start'],
+        hint: 'Every Foundry workflow begins at a Start node. The incoming request triggers the run.',
+      },
+      {
+        id: 'agents',
+        label: 'Specialist agents to do the research and drafting',
+        anyOf: ['agent-service'],
+        hint: 'Foundry Agent Service runs each specialist. The workflow passes results agent to agent (the sequential pattern).',
+      },
+      {
+        id: 'branch',
+        label: 'Deterministic branching on the research result',
+        anyOf: ['wf-condition'],
+        hint: 'An If/Else condition evaluates an expression like =result.is_competitive="true" and routes each branch.',
+      },
+      {
+        id: 'gate',
+        label: 'A person approves before anything irreversible',
+        anyOf: ['wf-human'],
+        hint: 'A human-in-the-loop step pauses the flow until someone reviews and approves. This is the approval-workflow pattern the blueprint names.',
+      },
+      {
+        id: 'notify',
+        label: 'The requester is told the outcome',
+        anyOf: ['wf-send-message'],
+        hint: 'A Send Message node reports the decision back, on both branches.',
+      },
+      {
+        id: 'loop',
+        label: 'The flow repeats for the next supplier',
+        anyOf: ['wf-goto'],
+        hint: 'A Go To node jumps back to an earlier step, turning the pipeline into a loop over the list.',
+      },
+    ],
+    connections: [
+      {
+        id: 'start-agent',
+        label: 'Wire Start into the first specialist agent (an event handoff).',
+        fromCap: 'wf-start',
+        toCap: 'agent-service',
+        kind: 'event',
+      },
+      {
+        id: 'cond-human',
+        label: 'The approval gate should sit on a branch after the condition.',
+        fromCap: 'wf-condition',
+        toCap: 'wf-human',
+      },
+    ],
+    avoid: [
+      {
+        cap: 'tool-workflow',
+        why: 'Logic Apps is an external automation an agent can call as a tool. This scenario asks for the orchestration to live inside a Foundry workflow with its own nodes.',
+      },
+    ],
+    reference:
+      'This is the Foundry workflow pattern: Start, specialist agents in sequence, an If/Else condition with a Power Fx style expression, a human-in-the-loop approval before irreversible actions, Send Message on both branches, and Go To for the loop. Templates for sequential, human-in-the-loop, and group chat ship in the portal.',
+  },
 ];

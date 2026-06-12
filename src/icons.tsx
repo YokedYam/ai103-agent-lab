@@ -243,6 +243,49 @@ export const SendIcon = svg(
   <path d="M4 11.5 19.5 4.5 14 20l-2.5-6.5z" />
 );
 
+// ---- Predefined-agent icons: one distinct glyph per agent ----
+
+// RAG chat agent: an open book with a search lens over it.
+export const RagAgentIcon = svg(
+  <>
+    <path d="M4 5.5C6 4.5 8 4.5 10 5.5v12c-2-1-4-1-6 0z" />
+    <path d="M10 5.5c2-1 4-1 6 0V10" />
+    <circle cx="15.5" cy="14.5" r="3.2" />
+    <path d="m18 17 2.5 2.5" />
+  </>
+);
+
+// Multi-agent orchestration: a coordinator hub with three spokes.
+export const MultiAgentIcon = svg(
+  <>
+    <circle cx="12" cy="7" r="2.6" />
+    <circle cx="5.5" cy="17" r="2.4" />
+    <circle cx="18.5" cy="17" r="2.4" />
+    <path d="M10.7 9.2 7 14.8M13.3 9.2 17 14.8M8 17h8" />
+  </>
+);
+
+// Document pipeline: a page with lines and an arrow flowing out.
+export const DocAgentIcon = svg(
+  <>
+    <path d="M6 3.5h8l4 4V17a1.5 1.5 0 0 1-1.5 1.5H12" />
+    <path d="M14 3.5V8h4" />
+    <path d="M9 11h6M9 14h4" />
+    <path d="M3 18.5h6" />
+    <path d="m6.8 16.3 2.2 2.2-2.2 2.2" />
+  </>
+);
+
+// Workflow agent: a branching flow with two terminal nodes.
+export const FlowAgentIcon = svg(
+  <>
+    <circle cx="12" cy="5" r="2.2" />
+    <path d="M12 7.2v3.3M12 10.5 7 14M12 10.5l5 3.5" />
+    <rect x="4.5" y="14.5" width="5" height="4.5" rx="1.2" />
+    <rect x="14.5" y="14.5" width="5" height="4.5" rx="1.2" />
+  </>
+);
+
 export const PlayIcon = svg(
   <path d="M8 5.5v13l10-6.5z" fill="currentColor" stroke="none" />
 );

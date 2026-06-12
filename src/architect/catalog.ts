@@ -128,6 +128,71 @@ export const CATALOG: ServiceDef[] = [
     tags: ['workspace', 'resource', 'default project', 'endpoint'],
   },
 
+  // ---------------- Workflow ----------------
+  // The node types from Foundry's visual workflow designer. Workflows chain
+  // agents with deterministic control flow: the orchestration layer the exam
+  // tests under multi-agent patterns (sequential, group chat, handoff,
+  // human-in-the-loop).
+  {
+    id: 'wf-start',
+    name: 'Start',
+    category: 'Workflow',
+    icon: icon('wf-start'),
+    blurb:
+      'The workflow entry point. Every Foundry workflow begins here: an incoming request, event, or schedule kicks the flow off.',
+    caps: ['wf-start'],
+    tags: ['workflow', 'trigger', 'entry', 'begin'],
+  },
+  {
+    id: 'wf-end',
+    name: 'End',
+    category: 'Workflow',
+    icon: icon('wf-end'),
+    blurb: 'The workflow exit. Marks where a branch finishes and the run completes.',
+    caps: ['wf-end'],
+    tags: ['workflow', 'finish', 'terminate'],
+  },
+  {
+    id: 'wf-condition',
+    name: 'If/Else Condition',
+    category: 'Workflow',
+    icon: icon('wf-condition'),
+    blurb:
+      'Branches the flow on an expression (Power Fx style), like =result.is_competitive="true". Deterministic logic between agent calls.',
+    caps: ['wf-condition'],
+    tags: ['workflow', 'branch', 'logic', 'if else', 'power fx', 'condition'],
+  },
+  {
+    id: 'wf-send',
+    name: 'Send Message',
+    category: 'Workflow',
+    icon: icon('wf-send'),
+    blurb:
+      'Sends a message out of the workflow: a status update to the user, a notification to a channel, or a result to the caller.',
+    caps: ['wf-send-message'],
+    tags: ['workflow', 'message', 'notify', 'output', 'basics'],
+  },
+  {
+    id: 'wf-goto',
+    name: 'Go To',
+    category: 'Workflow',
+    icon: icon('wf-goto'),
+    blurb:
+      'Jumps back to an earlier node, turning a straight pipeline into a loop: retry, iterate over the next item, or re-run after review.',
+    caps: ['wf-goto'],
+    tags: ['workflow', 'loop', 'jump', 'iterate', 'retry'],
+  },
+  {
+    id: 'wf-human',
+    name: 'Human Approval',
+    category: 'Workflow',
+    icon: icon('wf-human'),
+    blurb:
+      'Human-in-the-loop step: the flow pauses until a person reviews, approves, or adds detail. The gate before anything irreversible.',
+    caps: ['wf-human'],
+    tags: ['workflow', 'human in the loop', 'approval', 'review', 'gate', 'hitl'],
+  },
+
   // ---------------- Knowledge ----------------
   {
     id: 'ai-search',
@@ -402,6 +467,7 @@ export const CATALOG_BY_ID: Record<string, ServiceDef> = Object.fromEntries(
 export const CATEGORY_ORDER: PaletteCategory[] = [
   'Models',
   'Agents',
+  'Workflow',
   'Knowledge',
   'Tools',
   'Safety',

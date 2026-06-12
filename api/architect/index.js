@@ -53,6 +53,7 @@ const CAPS = [
   "model-llm", "model-slm", "model-reasoning", "model-embedding", "model-image-gen", "model-video-gen",
   "model-multimodal", "model-tts", "model-stt", "model-fine-tuning",
   "agent-service", "foundry-project",
+  "wf-start", "wf-end", "wf-condition", "wf-send-message", "wf-goto", "wf-human",
   "know-vector-search", "know-foundry-iq", "know-blob", "know-database",
   "tool-web-search", "tool-code-interpreter", "tool-mcp", "tool-function", "tool-workflow", "tool-apim",
   "safety-content", "safety-prompt-shield", "safety-groundedness", "rai-evaluations",

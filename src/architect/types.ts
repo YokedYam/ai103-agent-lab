@@ -20,6 +20,13 @@ export type Cap =
   // Agent core
   | 'agent-service'
   | 'foundry-project'
+  // Workflow (multi-agent orchestration nodes)
+  | 'wf-start'
+  | 'wf-end'
+  | 'wf-condition'
+  | 'wf-send-message'
+  | 'wf-goto'
+  | 'wf-human'
   // Knowledge and retrieval
   | 'know-vector-search'
   | 'know-foundry-iq'
@@ -58,6 +65,7 @@ export type Cap =
 export type PaletteCategory =
   | 'Models'
   | 'Agents'
+  | 'Workflow'
   | 'Knowledge'
   | 'Tools'
   | 'Safety'

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ComponentType, SVGProps } from 'react';
 import { DEMOS } from '../demos';
 import { QUIZ } from '../quizData';
 import { CASE_STUDIES } from '../caseStudyData';
@@ -15,9 +16,9 @@ import {
   PbqIcon,
   FlashIcon,
   ArchitectIcon,
-  BotIcon,
   SearchIcon,
 } from '../icons';
+import { agentMeta } from '../agentMeta';
 
 interface StoreCard {
   id: string;
@@ -27,7 +28,7 @@ interface StoreCard {
   desc: string;
   stat: string;
   grad: string; // CSS class suffix picking the card's gradient
-  icon: typeof DemoIcon;
+  icon: ComponentType<SVGProps<SVGSVGElement> & { size?: number }>;
 }
 
 // The Agent Store: every drill mode and predefined agent presented as an
@@ -87,7 +88,7 @@ export function Store({
       id: 'demos',
       section: 'demos',
       name: 'Pattern Demos',
-      desc: 'Interactive walkthroughs of the patterns the exam tests, starting with the RAG pipeline.',
+      desc: 'Interactive walkthroughs: the RAG pipeline, orchestration patterns, deep research agents, and computer use.',
       stat: `${progress.demosVisited.length}/${DEMOS.length} visited`,
       grad: 'g-green',
       icon: DemoIcon,
@@ -103,15 +104,21 @@ export function Store({
     },
   ];
 
-  const agents: StoreCard[] = TEMPLATES.map((t, i) => ({
+  const AGENT_GRADS: Record<string, string> = {
+    'rag-agent': 'g-purple',
+    'multi-agent': 'g-teal',
+    'doc-intelligence': 'g-orange',
+    'market-research-workflow': 'g-green',
+  };
+  const agents: StoreCard[] = TEMPLATES.map((t) => ({
     id: t.id,
     section: 'architect',
     templateId: t.id,
     name: t.title,
     desc: t.tagline,
     stat: `${t.steps.length}-step guided walkthrough`,
-    grad: ['g-purple', 'g-blue', 'g-teal'][i % 3],
-    icon: BotIcon,
+    grad: AGENT_GRADS[t.id] ?? 'g-purple',
+    icon: agentMeta(t.id).icon,
   }));
 
   const needle = q.trim().toLowerCase();
@@ -161,12 +168,16 @@ export function Store({
 
       <h2 className="store-section">Your agents</h2>
       <div className="store-chips">
-        {TEMPLATES.map((t) => (
-          <button key={t.id} className="store-chip" onClick={() => onOpenAgent(t.id)}>
-            <BotIcon size={15} />
-            <span>{t.title}</span>
-          </button>
-        ))}
+        {TEMPLATES.map((t) => {
+          const meta = agentMeta(t.id);
+          const AgentIcon = meta.icon;
+          return (
+            <button key={t.id} className="store-chip" onClick={() => onOpenAgent(t.id)}>
+              <AgentIcon size={15} style={{ color: meta.tint }} />
+              <span>{t.title}</span>
+            </button>
+          );
+        })}
       </div>
 
       <h2 className="store-section">Built for AI-103</h2>
